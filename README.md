@@ -1,14 +1,18 @@
-# Headless Blog with Next.js & Contentful
+# Viklab profile and articles
 
-This is a production-grade headless blog built with Next.js (App Router), TypeScript, Tailwind CSS, and Contentful CMS.
+Viklab is a professional profile and headless blog built with Next.js App Router, TypeScript, Tailwind CSS, and Contentful.
+
+- `/` is the profile and contract contact page. Edit the public profile copy in [`src/data/profile.ts`](./src/data/profile.ts).
+- `/resume.pdf` is a direct download served from [`public/resume.pdf`](./public/resume.pdf). Replace it with a public-safe PDF when updating the resume. Keep personal contact details and confidential figures out of the asset.
+- `/blogs/[slug]` retains the existing article URLs. The shared sidebar links to both articles and case studies; mobile visitors can jump to it from the top navigation.
 
 ## Architecture
 
 This project is designed to be highly maintainable and performant:
-- **Framework**: Next.js 15+ (App Router)
+- **Framework**: Next.js 16 (App Router)
 - **Styling**: Tailwind CSS
 - **CMS Integration**: Contentful Delivery API
-- **Caching**: Next.js native `fetch` caching is utilized for high performance and reduced API calls to Contentful.
+- **Caching**: Pages use App Router revalidation; Contentful supplies the writing sections, not the profile copy.
 
 ## Contentful Configuration
 
@@ -18,9 +22,11 @@ You must configure the following content models in your Contentful space exactly
 3. `seoMetadata`
 4. `blogPost`
 
+To publish a case study, create and publish a `category` entry with the title **Case Study** and slug `case-study`, then link it in the `categories` field of a `blogPost` and publish the post. That entry will appear in **Case studies** rather than **Articles**, with the same `/blogs/[slug]` route. No schema changes are needed.
+
 ## Environment Variables
 
-Create a `.env.local` file in the root of the project with the following keys:
+The profile and resume work without CMS credentials. To load the writing sections, create a `.env.local` file in the root of the project with the following keys:
 ```env
 # Your Contentful Space ID
 CONTENTFUL_SPACE_ID=your_space_id
