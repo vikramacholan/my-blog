@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import CopyEmailButton from '@/components/CopyEmailButton';
 import JsonLd from '@/components/JsonLd';
 import { profile } from '@/data/profile';
 
@@ -22,7 +23,20 @@ function Technologies({ items }: { items: readonly string[] }) {
   return (
     <ul aria-label="Technologies" className="mt-4 flex flex-wrap gap-2 text-sm text-gray-700">
       {items.map((item) => (
-        <li key={item} className="rounded-md bg-gray-100 px-2.5 py-1">{item}</li>
+        <li key={item} className="rounded-md border border-gray-200 bg-gray-100 px-2.5 py-1">{item}</li>
+      ))}
+    </ul>
+  );
+}
+
+function WorkingTerms({ className = '' }: { className?: string }) {
+  return (
+    <ul aria-label="Location and working terms" className={`flex flex-col gap-x-2 gap-y-1 text-sm text-gray-700 sm:flex-row sm:flex-wrap ${className}`}>
+      {[profile.location, ...profile.workingTerms].map((term, index) => (
+        <li key={term} className="flex items-center gap-x-2">
+          {index > 0 && <span aria-hidden="true" className="hidden sm:inline">·</span>}
+          {term}
+        </li>
       ))}
     </ul>
   );
@@ -43,7 +57,7 @@ export default function Home() {
         description: profile.description,
         url: profile.url,
         sameAs: [profile.linkedin],
-        knowsAbout: ['SitecoreAI', 'Sitecore XM Cloud', 'Microsoft Azure', '.NET', 'Next.js'],
+        knowsAbout: ['SitecoreAI', 'Sitecore XM Cloud', 'Sitecore Content SDK', 'Sitecore Personalize', 'Microsoft Azure', '.NET', 'Next.js'],
       }} />
 
       <header className="rounded-2xl border border-gray-200 border-t-4 border-t-indigo-600 bg-white p-6 sm:p-8">
@@ -52,7 +66,7 @@ export default function Home() {
         <p className="mt-3 text-xl font-semibold text-gray-900 sm:text-2xl">{profile.title}</p>
         <p className="mt-1 font-medium text-indigo-600">{profile.focus}</p>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-gray-700">{profile.summary}</p>
-        <p className="mt-3 text-sm text-gray-600">{profile.location}</p>
+        <WorkingTerms className="mt-3" />
         <div className="mt-6 flex flex-wrap gap-3">
           <a href={emailHref} className={primaryAction}>Discuss a contract</a>
           <a href={profile.resumePath} download="Vikramacholan-Kandasamy-Resume.pdf" className={secondaryAction}>
@@ -83,6 +97,22 @@ export default function Home() {
         </ul>
       </section>
 
+      <section aria-labelledby="engagement-models">
+        <h2 id="engagement-models" className="text-2xl font-bold text-gray-900">How partners engage me</h2>
+        <ul className="mt-4 grid gap-4 xl:grid-cols-3">
+          {profile.engagementModels.map(({ title, meta, description, idealFor }) => (
+            <li key={title} className="flex flex-col rounded-xl border border-gray-200 bg-white p-5">
+              <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+              <p className="mt-1 text-sm font-semibold text-indigo-600">{meta}</p>
+              <p className="mt-3 leading-relaxed text-gray-700">{description}</p>
+              <p className="mt-auto pt-4 text-sm leading-relaxed text-gray-700">
+                <span className="font-semibold text-gray-900">Ideal for:</span> {idealFor}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section aria-labelledby="outcomes">
         <h2 id="outcomes" className="text-2xl font-bold text-gray-900">Delivery outcomes</h2>
         <ul className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -98,14 +128,23 @@ export default function Home() {
       <section aria-labelledby="engagements">
         <h2 id="engagements" className="text-2xl font-bold text-gray-900">Selected engagements</h2>
         <ul className="mt-4 grid gap-4 sm:grid-cols-2">
-          {profile.engagements.map(({ client, focus, contribution, technologies, website }) => (
-            <li key={client} className="rounded-xl border border-gray-200 bg-white p-5">
-              <h3 className="text-lg font-semibold text-gray-900">
-                {website ? <a href={website} className="underline decoration-gray-300 underline-offset-4 hover:decoration-indigo-600">{client}</a> : client}
-              </h3>
+          {profile.engagements.map(({ client, focus, contribution, technologies, caseStudyOnRequest }) => (
+            <li
+              key={client}
+              className={`relative flex flex-col rounded-xl border border-gray-200 bg-white p-5${caseStudyOnRequest ? ' transition-colors hover:border-indigo-600 focus-within:border-indigo-600' : ''}`}
+            >
+              <h3 className="text-lg font-semibold text-gray-900">{client}</h3>
               <p className="mt-1 text-sm font-semibold text-indigo-600">{focus}</p>
               <p className="mt-3 leading-relaxed text-gray-700">{contribution}</p>
               <Technologies items={technologies} />
+              {caseStudyOnRequest && (
+                <a
+                  href="#contact"
+                  className="mt-auto self-start pt-4 font-semibold text-indigo-600 after:absolute after:inset-0 after:rounded-xl hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600"
+                >
+                  Request case study<span className="sr-only">: {client}</span> <span aria-hidden="true">→</span>
+                </a>
+              )}
             </li>
           ))}
         </ul>
@@ -114,11 +153,14 @@ export default function Home() {
       <section aria-labelledby="experience">
         <h2 id="experience" className="text-2xl font-bold text-gray-900">Career history</h2>
         <ol className="mt-3 divide-y divide-gray-200">
-          {profile.experience.map(({ employer, role, period }) => (
+          {profile.experience.map(({ employer, role, period, type }) => (
             <li key={employer} className="flex flex-wrap justify-between gap-x-6 gap-y-1 py-3">
               <div>
                 <h3 className="font-semibold text-gray-900">{employer}</h3>
-                <p className="text-sm text-gray-700">{role}</p>
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-700">
+                  {role}
+                  {type && <span className="rounded-md border border-gray-200 bg-gray-100 px-2 py-0.5 text-xs font-medium">{type}</span>}
+                </p>
               </div>
               <p className="text-sm tabular-nums text-gray-600">{period}</p>
             </li>
@@ -141,9 +183,16 @@ export default function Home() {
           Planning a migration, reviewing an architecture, or looking for hands-on help with delivery?
           Share the platform, scope, and where your team needs support.
         </p>
+        <WorkingTerms className="mt-4" />
         <a href={emailHref} className="mt-4 inline-block max-w-full break-all font-semibold text-indigo-600 underline underline-offset-4 hover:text-indigo-800">
           {profile.email}
         </a>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <a href={profile.bookingUrl} target="_blank" rel="noopener noreferrer" className={primaryAction}>
+            Book a 30-min intro call<span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          <CopyEmailButton email={profile.email} className={secondaryAction} />
+        </div>
       </section>
     </article>
   );
