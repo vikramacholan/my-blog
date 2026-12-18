@@ -57,7 +57,7 @@ export const profile = {
   summary: 'I help partner teams move from Sitecore XP to XM Cloud, build headless experiences with Next.js, and connect them to the Azure and .NET systems their clients already rely on.',
   availability: 'Open to discussing direct contracts',
   location: 'Coimbatore, India (IST)',
-  email: 'vikramacholan@viklab.online',
+  email: 'vikram@viklab.online',
   linkedin: 'https://www.linkedin.com/in/vikramacholan/',
   resumePath: '/resume.pdf',
   stats: [
