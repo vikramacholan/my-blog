@@ -1,27 +1,64 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
-import { fetchEntryBySlug, fetchEntries } from '@/lib/contentful';
-import { redis } from '@/lib/redis';
-import { TypeBlogPostSkeleton } from '@/types/contentful';
-import { documentToReactComponents } from '@contentful/rich-text-react-renderer';
-import { BLOCKS, INLINES } from '@contentful/rich-text-types';
+import { cache } from 'react';
+import JsonLd from '@/components/JsonLd';
 import ViewTracker from '@/components/ViewTracker';
+import { profile } from '@/data/profile';
+import { fetchEntries } from '@/lib/contentful';
+import { redis } from '@/lib/redis';
+import type { TypeBlogPostSkeleton } from '@/types/contentful';
+import { documentToReactComponents, type Options } from '@contentful/rich-text-react-renderer';
+import { BLOCKS, INLINES } from '@contentful/rich-text-types';
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
 }
 
-// Ensure dynamic rendering behavior if we want to build static pages
+const getPost = cache(async (slug: string) => {
+  const posts = await fetchEntries<TypeBlogPostSkeleton>({
+    content_type: 'blogPost',
+    'fields.slug': slug,
+    limit: 1,
+  });
+  return posts?.[0] ?? null;
+});
+
 export async function generateStaticParams() {
-  const posts = await fetchEntries<TypeBlogPostSkeleton>('blogPost');
-  return posts.map((post) => ({
+  const posts = await fetchEntries<TypeBlogPostSkeleton>({ content_type: 'blogPost' });
+  return (posts ?? []).map((post) => ({
     slug: post.fields.slug,
   }));
 }
 
+export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const post = await getPost(slug);
+  if (!post) notFound();
+
+  const { title, excerpt, publishDate, featuredImage } = post.fields;
+  const image = featuredImage && 'fields' in featuredImage ? featuredImage.fields.file?.url : undefined;
+  const path = `/blogs/${post.fields.slug}`;
+
+  return {
+    title,
+    description: excerpt,
+    alternates: { canonical: path },
+    openGraph: {
+      type: 'article',
+      title,
+      description: excerpt,
+      publishedTime: publishDate,
+      url: path,
+      images: image ? [`https:${image}`] : undefined,
+      siteName: 'Viklab',
+    },
+  };
+}
+
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params;
-  const post = await fetchEntryBySlug<TypeBlogPostSkeleton>('blogPost', slug);
+  const post = await getPost(slug);
 
   if (!post) {
     notFound();
@@ -36,16 +73,15 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     console.error('Failed to fetch view count:', error);
   }
 
-  const { title, publishDate, featuredImage, author, content } = post.fields as any;
+  const { title, excerpt, publishDate, featuredImage, author, content } = post.fields;
 
-  const imageUrl = featuredImage?.fields?.file?.url 
-    ? `https:${featuredImage.fields.file.url}` 
-    : null;
-
-  const authorName = author?.fields?.name || 'Unknown Author';
-  const authorAvatarUrl = author?.fields?.avatar?.fields?.file?.url 
-    ? `https:${author.fields.avatar.fields.file.url}` 
-    : null;
+  const image = featuredImage && 'fields' in featuredImage ? featuredImage.fields.file?.url : undefined;
+  const imageUrl = image ? `https:${image}` : null;
+  const authorFields = author && 'fields' in author ? author.fields : undefined;
+  const avatar = authorFields?.avatar;
+  const avatarUrl = avatar && 'fields' in avatar ? avatar.fields.file?.url : undefined;
+  const authorName = authorFields?.name || 'Unknown Author';
+  const authorAvatarUrl = avatarUrl ? `https:${avatarUrl}` : null;
 
   const formattedDate = new Intl.DateTimeFormat('en-US', {
     month: 'long',
@@ -54,11 +90,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   }).format(new Date(publishDate));
 
   // Rich Text Rendering Options
-  const renderOptions = {
+  const renderOptions: Options = {
     renderNode: {
-      [BLOCKS.EMBEDDED_ASSET]: (node: any) => {
-        const fileUrl = node.data.target.fields?.file?.url;
-        const title = node.data.target.fields?.title || 'Embedded Image';
+      [BLOCKS.EMBEDDED_ASSET]: (node) => {
+        const fileUrl = node.data.target?.fields?.file?.url;
+        const title = node.data.target?.fields?.title || 'Embedded Image';
         if (fileUrl) {
           return (
             <div className="relative w-full h-96 my-8">
@@ -73,16 +109,16 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         }
         return null;
       },
-      [BLOCKS.HEADING_2]: (node: any, children: any) => (
+      [BLOCKS.HEADING_2]: (_, children) => (
         <h2 className="text-3xl font-bold text-gray-900 mt-10 mb-4">{children}</h2>
       ),
-      [BLOCKS.PARAGRAPH]: (node: any, children: any) => (
+      [BLOCKS.PARAGRAPH]: (_, children) => (
         <p className="text-lg text-gray-700 leading-relaxed mb-6">{children}</p>
       ),
-      [BLOCKS.UL_LIST]: (node: any, children: any) => (
+      [BLOCKS.UL_LIST]: (_, children) => (
         <ul className="list-disc pl-8 mb-6 text-lg text-gray-700">{children}</ul>
       ),
-      [INLINES.HYPERLINK]: (node: any, children: any) => (
+      [INLINES.HYPERLINK]: (node, children) => (
         <a href={node.data.uri} className="text-indigo-600 hover:text-indigo-800 underline">
           {children}
         </a>
@@ -92,6 +128,17 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
   return (
     <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <JsonLd data={{
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: title,
+        description: excerpt,
+        url: `${profile.url}/blogs/${post.fields.slug}`,
+        datePublished: publishDate,
+        dateModified: post.sys.updatedAt,
+        image: imageUrl ?? undefined,
+        author: authorFields?.name ? { '@type': 'Person', name: authorFields.name } : undefined,
+      }} />
       <header className="mb-10 text-center">
         <p className="text-base font-medium text-indigo-600 tracking-wide mb-2">
           <time dateTime={publishDate}>{formattedDate}</time>
