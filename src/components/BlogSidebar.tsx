@@ -77,6 +77,15 @@ export default async function BlogSidebar() {
             No blog posts found.
           </div>
         )}
+
+        <div className="mt-8 pt-6 border-t border-gray-200 text-center">
+          <a
+            href="mailto:vikram@viklab.online"
+            className="text-sm text-gray-500 hover:text-indigo-600 transition-colors"
+          >
+            vikram@viklab.online
+          </a>
+        </div>
       </div>
     </aside>
   );

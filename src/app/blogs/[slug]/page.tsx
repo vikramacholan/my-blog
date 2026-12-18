@@ -118,7 +118,12 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           )}
           <div className="text-left">
             <p className="text-lg font-medium text-gray-900">{authorName}</p>
-            <p className="text-sm text-gray-500">Author</p>
+            <a
+              href="mailto:vikram@viklab.online"
+              className="text-sm text-gray-500 hover:text-indigo-600 transition-colors"
+            >
+              vikram@viklab.online
+            </a>
           </div>
 
           {/* View count separator & display */}
