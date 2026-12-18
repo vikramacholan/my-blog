@@ -67,7 +67,7 @@ export default async function BlogSidebar() {
   }
 
   return (
-    <aside id="writing" tabIndex={-1} className="w-full shrink-0 border-t border-gray-200 bg-white lg:w-80 lg:overflow-y-auto lg:border-l lg:border-t-0 xl:w-96">
+    <aside id="writing" tabIndex={-1} className="w-full shrink-0 border-t border-gray-200 bg-white [scrollbar-gutter:stable] lg:w-80 lg:overflow-y-auto lg:border-l lg:border-t-0 xl:w-96">
       <div className="space-y-6 p-6">
         <nav aria-label="Site navigation">
           <Link href="/" className="text-lg font-bold text-gray-900 hover:text-indigo-600">Viklab</Link>
