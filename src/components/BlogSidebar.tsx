@@ -52,14 +52,14 @@ function PostList({ posts, empty }: { posts: Entry<TypeBlogPostSkeleton, undefin
 }
 
 export default async function BlogSidebar() {
-  const posts = await fetchEntries<TypeBlogPostSkeleton>({
+  const posts = (await fetchEntries<TypeBlogPostSkeleton>({
     content_type: 'blogPost',
     order: ['-fields.publishDate'],
-  });
+  })) ?? [];
   const caseStudies: Entry<TypeBlogPostSkeleton, undefined>[] = [];
   const articles: Entry<TypeBlogPostSkeleton, undefined>[] = [];
 
-  for (const post of posts ?? []) {
+  for (const post of posts) {
     const isCaseStudy = post.fields.categories?.some((category) =>
       category && 'fields' in category && category.fields.slug === 'case-study',
     );
